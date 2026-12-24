@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="pt-MZ">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Maré — Encontros, Amizade e Namoro</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #151f32;
+      --primary: #0ea5e9;
+      --accent: #f43f5e;
+      --success: #10b981;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #1e293b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); display: flex; justify-content: center; min-height: 100vh; }
+    .app { width: 100%; max-width: 450px; background: var(--bg); min-height: 100vh; display: flex; flex-direction: column; border-left: 1px solid var(--border); border-right: 1px solid var(--border); }
+    header { padding: 14px 16px; background: var(--card); border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 10; }
+    header h1 { font-size: 1.2rem; color: var(--primary); }
+    header span.badge { font-size: 0.72rem; background: rgba(14,165,233,0.15); color: var(--primary); padding: 4px 8px; border-radius: 12px; font-weight: 600; }
+    .screen { display: none; padding: 16px; flex: 1; flex-direction: column; gap: 12px; }
+    .screen.active { display: flex; }
+    .card { background: var(--card); padding: 16px; border-radius: 14px; border: 1px solid var(--border); }
+    label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 5px; margin-top: 10px; }
+    input, select { width: 100%; padding: 11px; border-radius: 10px; border: 1px solid var(--border); background: #0f172a; color: var(--text); font-size: 0.92rem; }
+    button { width: 100%; padding: 12px; border-radius: 10px; border: none; font-weight: 700; font-size: 0.92rem; cursor: pointer; transition: 0.2s; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-accent { background: var(--accent); color: #fff; }
+    .btn-success { background: rgba(16,185,129,0.15); color: var(--success); border: 1px solid var(--success); }
+    .btn-danger { background: rgba(244,63,94,0.15); color: var(--accent); border: 1px solid var(--accent); }
+    .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+    .btn-sm { padding: 7px 10px; font-size: 0.78rem; width: auto; }
+    .tabs { display: flex; gap: 4px; background: var(--card); padding: 8px; border-top: 1px solid var(--border); position: sticky; bottom: 0; }
+    .tabs button { flex: 1; padding: 9px 4px; font-size: 0.78rem; background: transparent; color: var(--muted); }
+    .tabs button.active { background: rgba(14,165,233,0.15); color: var(--primary); }
+    .profile-card { text-align: center; }
+    .profile-card img { width: 115px; height: 115px; border-radius: 50%; object-fit: cover; border: 3px solid var(--primary); margin-bottom: 10px; }
+    .quiz-option { text-align: left; background: #0f172a; border: 1px solid var(--border); margin-top: 8px; font-weight: 500; }
+    .quiz-option.selected { border-color: var(--primary); background: rgba(14,165,233,0.15); }
+    .chat-box { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; max-height: 58vh; padding: 6px 0; }
+    .msg { max-width: 78%; padding: 10px 13px; border-radius: 14px; font-size: 0.9rem; line-height: 1.4; word-wrap: break-word; }
+    .msg.me { align-self: flex-end; background: var(--primary); color: #fff; border-bottom-right-radius: 4px; }
+    .msg.them { align-self: flex-start; background: var(--card); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
+    .msg img { max-width: 100%; border-radius: 8px; margin-top: 4px; display: block; }
+    .chat-input { display: flex; gap: 8px; align-items: center; margin-top: auto; padding-top: 10px; }
+    .chat-input input[type="text"] { flex: 1; }
+    .status-bar { font-size: 0.78rem; color: var(--accent); text-align: center; padding: 8px; background: rgba(244,63,94,0.1); border-radius: 8px; }
+    .grid-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .stat-box { background: #0f172a; padding: 12px; border-radius: 10px; border: 1px solid var(--border); }
+    .stat-box span { font-size: 0.72rem; color: var(--muted); display: block; }
+    .stat-box strong { font-size: 1.15rem; margin-top: 3px; display: block; }
+    .admin-user { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border); gap: 6px; font-size: 0.82rem; }
+  </style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>🌊 Maré</h1>
+    <span class="badge" id="statusPasse">Bem-vindo</span>
+  </header>
+  <div id="screenAuth" class="screen active">
+    <div class="card">
+      <h2 style="margin-bottom:4px;">Encontros, Amizade e Namoro</h2>
+      <p style="font-size:0.84rem; color:var(--muted);">Conecta-te com pessoas no teu bairro ou em todo Moçambique.</p>
+
+      <label>Email</label>
+      <input type="email" id="authEmail" placeholder="teuemail@exemplo.com" />
+      <label>Palavra-passe</label>
+      <input type="password" id="authPass" placeholder="Mínimo 6 caracteres" />
+
+      <div id="extraRegisto" style="display:none;">
+        <label>Teu Nome ou Apelido</label>
+        <input type="text" id="regNome" placeholder="Ex: Carlos ou Edna" />
+        <label>Data de Nascimento (+18 obrigatório)</label>
+        <input type="date" id="regNasc" />
+        <label>Eu sou</label>
+        <select id="regGenero">
+          <option value="Homem">Homem</option>
+          <option value="Mulher">Mulher</option>
+        </select>
+        <label>Procuro</label>
+        <select id="regInteresse">
+          <option value="Mulher">Mulheres (Namoro/Amizade)</option>
+          <option value="Homem">Homens (Namoro/Amizade)</option>
+          <option value="Todos">Amizade / Conversa com todos</option>
+        </select>
+        <label>Província</label>
+        <select id="regProvincia" onchange="atualizarBairrosRegisto()"></select>
+        <label>Bairro</label>
+        <select id="regBairro"></select>
+        <label>Foto de Perfil</label>
+        <input type="file" id="regFoto" accept="image/*" />
+      </div>
+
+      <div style="margin-top:16px; display:flex; flex-direction:column; gap:8px;">
+        <button class="btn-primary" id="btnEntrar" onclick="fazerLogin()">Entrar</button>
+        <button class="btn-outline" id="btnToggleReg" onclick="toggleRegisto()">Criar Nova Conta</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="screenJogo" class="screen">
+    <div style="display:flex; gap:8px;">
+      <select id="filtroProvincia" onchange="aoMudarProvinciaFiltro()" style="flex:1;"></select>
+      <select id="filtroBairro" onchange="carregarPessoas()" style="flex:1;"></select>
+    </div>
+    <p id="contadorArea" style="font-size:0.78rem; color:var(--muted); text-align:center;">A procurar pessoas...</p>
+
+    <div id="areaPessoa" class="card profile-card">
+      <p style="color:var(--muted);">A carregar perfis...</p>
+    </div>
+
+    <div id="areaQuiz" class="card" style="display:none;">
+      <h3 style="font-size:0.98rem; color:var(--primary);">🎲 Desafio Rápido de Sintonia</h3>
+      <p style="font-size:0.8rem; color:var(--muted); margin-bottom:6px;">Responde para abrir o chat:</p>
+      <div id="quizPerguntas"></div>
+      <button class="btn-primary" style="margin-top:12px;" onclick="enviarRespostasJogo()">Enviar & Abrir Chat</button>
+    </div>
+  </div>
+
+  <div id="screenChat" class="screen">
+    <div id="listaMatches"></div>
+
+    <div id="salaChat" style="display:none; flex-direction:column; flex:1;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <button class="btn-outline btn-sm" onclick="voltarMatches()">← Voltar</button>
+        <strong id="chatNomeParceiro">Chat</strong>
+        <button class="btn-danger btn-sm" onclick="bloquearParceiro()">Bloquear</button>
+      </div>
+
+      <div id="avisoPaywall" class="status-bar" style="display:none;">
+        🔒 O teu Passe 24h expirou. Ativa por 10 MT na aba Passe para enviar mensagens e fotos!
+      </div>
+
+      <div class="chat-box" id="chatMensagens"></div>
+
+      <div class="chat-input">
+        <input type="file" id="chatFotoInput" accept="image/*" style="display:none;" onchange="enviarFotoChat()" />
+        <button class="btn-outline btn-sm" onclick="document.getElementById('chatFotoInput').click()">📷</button>
+        <input type="text" id="chatTexto" placeholder="Escreve uma mensagem..." />
+        <button class="btn-primary btn-sm" onclick="enviarMensagem()">Enviar</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="screenPasse" class="screen">
+    <div class="card">
+      <h2 style="color:var(--primary); margin-bottom:6px; font-size:1.1rem;">⚡ Passe Livre 24 Horas</h2>
+      <p style="font-size:0.85rem; color:var(--muted); line-height:1.4;">
+        Por apenas <strong>10,00 MT</strong>, desbloqueias chat ilimitado e envio de fotos em todos os bairros de Moçambique por 24 horas.
+      </p>
+
+      <label>Método de Pagamento</label>
+      <select id="payMetodo">
+        <option value="mpesa">M-Pesa (Vodacom)</option>
+        <option value="emola">e-Mola (Movitel)</option>
+      </select>
+
+      <label>Teu Número de Telemóvel (84/85 ou 86/87)</label>
+      <input type="tel" id="payTelefone" placeholder="Ex: 841234567" maxlength="9" />
+
+      <button class="btn-accent" style="margin-top:14px;" id="btnPagar" onclick="iniciarPagamento()">
+        Pagar 10 MT Agora (Automático)
+      </button>
+      <p id="payStatusMsg" style="font-size:0.82rem; color:var(--primary); margin-top:10px; text-align:center;"></p>
+    </div>
+
+    <div class="card">
+      <h3 style="font-size:0.95rem; margin-bottom:6px;">O Meu Perfil</h3>
+      <p id="meuResumo" style="font-size:0.85rem; color:var(--muted);"></p>
+      <button class="btn-outline" style="margin-top:12px;" onclick="sairConta()">Terminar Sessão</button>
+    </div>
+  </div>
+
+  <div id="screenAdmin" class="screen">
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h2 style="font-size:1.05rem; color:var(--primary);">🛡️ Controlo Administrador</h2>
+        <button class="btn-success btn-sm" onclick="carregarAdmin()">↻ Atualizar</button>
+      </div>
+      <div class="grid-stats">
+        <div class="stat-box"><span>Total Faturado</span><strong id="admTotalMT" style="color:var(--success);">0,00 MT</strong></div>
+        <div class="stat-box"><span>Ganho Hoje</span><strong id="admHojeMT" style="color:var(--success);">0,00 MT</strong></div>
+        <div class="stat-box"><span>Registados</span><strong id="admUsers">0</strong></div>
+        <div class="stat-box"><span>Passes Ativos</span><strong id="admAtivos">0</strong></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 style="font-size:0.95rem; margin-bottom:8px;">👥 Gerir Utilizadores</h3>
+      <input type="text" id="admBusca" placeholder="Procurar nome ou bairro..." onkeyup="filtrarAdmin()" />
+      <div id="admListaUsers" style="margin-top:10px;"></div>
+    </div>
+  </div>
+
+  <nav class="tabs" id="navTabs" style="display:none;">
+    <button class="active" onclick="mudarTela('screenJogo', this)">🎲 Jogar</button>
+    <button onclick="mudarTela('screenChat', this)">💬 Chat</button>
+    <button onclick="mudarTela('screenPasse', this)">⚡ Passe 10MT</button>
+    <button id="tabAdminBtn" style="display:none; color:var(--success);" onclick="mudarTela('screenAdmin', this)">🛡️ Admin</button>
+  </nav>
+</div>
+<script>
+  const CDN_SCRIPT = 'https://' + 'cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
+  const SUPABASE_URL = 'https://' + 'njfaezfnxnuyncbhgazn.supabase.co';
+  const SUPABASE_ANON_KEY = 'sb_publishable_7M6S7Dm81moYcafOhDUz-Tw_ouJiyxlH';
+  let sb = null;
+
+  const LOCAIS = {
+    "Sofala (Beira)": ["Todos os Bairros", "Ponta-Gêa", "Macúti", "Munhava", "Manga", "Esturro", "Matacuane", "Chaimite", "Maquinino", "Inhamízua", "Dondo"],
+    "Maputo Cidade": ["Todos os Bairros", "Polana", "Sommerschield", "Alto-Maé", "Malhangalene", "Zimpeto", "Costa do Sol", "Baixa", "Magoanine", "Hulene"],
+    "Maputo Província": ["Todos os Bairros", "Matola Sede", "Machava", "Tchumene", "Liberdade", "Boane", "Marracuene"],
+    "Nampula": ["Todos os Bairros", "Centro Urbano", "Muahivire", "Namicopo", "Napipine", "Nacala Porto"],
+    "Tete": ["Todos os Bairros", "Chingodzi", "Matundo", "Filipe Samuel Magaia", "Moatize"],
+    "Zambézia": ["Todos os Bairros", "Quelimane Centro", "Sangareia", "Coalane", "Mocuba"],
+    "Manica": ["Todos os Bairros", "Chimoio Centro", "Soalpo", "7 de Abril", "Gondola"],
+    "Inhambane": ["Todos os Bairros", "Maxixe", "Tofo", "Inhambane Sede", "Vilankulo"],
+    "Gaza": ["Todos os Bairros", "Xai-Xai", "Chókwè", "Bilene"],
+    "Cabo Delgado": ["Todos os Bairros", "Pemba Centro", "Natite", "Paquitequete"],
+    "Niassa": ["Todos os Bairros", "Lichinga Centro", "Sanjala", "Cuamba"]
+  };
+
+  const PERGUNTAS_JOGO = [
+    { q: "Fim de semana perfeito?", opcoes: ["Praia e música", "Ficar em casa a ver filme", "Sair para comer/conversar"] },
+    { q: "O que mais valorizas num encontro?", opcoes: ["Bom humor e conversa fácil", "Sinceridade e respeito", "Química logo no início"] }
+  ];
+
+  let usuarioAtual = null, perfilAtual = null, pessoaAlvo = null, partidaAtualId = null, canalChat = null;
+  let modoRegisto = false;
+  let adminPerfisCache = new Array();
+
+  function carregarBibliotecaSupabase() {
+    const s = document.createElement('script');
+    s.src = CDN_SCRIPT;
+    s.onload = () => {
+      sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      initLocais();
+    };
+    document.head.appendChild(s);
+  }
+
+  function initLocais() {
+    const provs = Object.keys(LOCAIS);
+    const selReg = document.getElementById('regProvincia');
+    const selFil = document.getElementById('filtroProvincia');
+    selFil.innerHTML = `<option value="Todo o País">🇲🇿 Todo o País</option>`;
+    provs.forEach(p => {
+      selReg.innerHTML += `<option value="${p}">${p}</option>`;
+      selFil.innerHTML += `<option value="${p}">${p}</option>`;
+    });
+    atualizarBairrosRegisto();
+  }
+
+  function atualizarBairrosRegisto() {
+    const pReg = document.getElementById('regProvincia').value;
+    const bReg = document.getElementById('regBairro');
+    bReg.innerHTML = '';
+    LOCAIS[pReg].filter(b => b !== "Todos os Bairros").forEach(b => {
+      bReg.innerHTML += `<option value="${b}">${b}</option>`;
+    });
+  }
+
+  function aoMudarProvinciaFiltro() {
+    const prov = document.getElementById('filtroProvincia').value;
+    const selB = document.getElementById('filtroBairro');
+    selB.innerHTML = '';
+    if (prov === "Todo o País") {
+      selB.innerHTML = `<option value="Todos">Todos os Locais</option>`;
+    } else {
+      LOCAIS[prov].forEach(b => selB.innerHTML += `<option value="${b}">${b}</option>`);
+    }
+    carregarPessoas();
+  }
+
+  function comprimirImagem(file) {
+    return new Promise(resolve => {
+      const reader = new FileReader();
+      reader.onload = e => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const max = 600;
+          let w = img.width, h = img.height;
+          if (w > max || h > max) {
+            if (w > h) { h *= max / w; w = max; } else { w *= max / h; h = max; }
+          }
+          canvas.width = w; canvas.height = h;
+          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          canvas.toBlob(blob => resolve(blob), 'image/jpeg', 0.75);
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function toggleRegisto() {
+    modoRegisto = !modoRegisto;
+    document.getElementById('extraRegisto').style.display = modoRegisto ? 'block' : 'none';
+    document.getElementById('btnEntrar').innerText = modoRegisto ? 'Concluir Registo (+18)' : 'Entrar';
+    document.getElementById('btnToggleReg').innerText = modoRegisto ? 'Já tenho conta' : 'Criar Nova Conta';
+  }
+
+  async function fazerLogin() {
+    if (!sb) return alert('A aguardar ligação ao servidor, tenta novamente em 1 segundo.');
+    const email = document.getElementById('authEmail').value.trim();
+    const password = document.getElementById('authPass').value.trim();
+    if (!email || !password) return alert('Preenche o email e a palavra-passe.');
+
+    if (modoRegisto) {
+      const nome = document.getElementById('regNome').value.trim();
+      const nasc = document.getElementById('regNasc').value;
+      if (!nome || !nasc) return alert('Preenche o teu nome e data de nascimento.');
+      const idade = (new Date() - new Date(nasc)) / (1000 * 60 * 60 * 24 * 365.25);
+      if (idade < 18) return alert('Apenas maiores de 18 anos podem usar o Maré.');
+
+      const { data, error } = await sb.auth.signUp({ email, password });
+      if (error) return alert('Erro ao registar: ' + error.message);
+
+      let fotoUrl = '';
+      const fileInput = document.getElementById('regFoto');
+      if (fileInput.files.length > 0) {
+        const blob = await comprimirImagem(fileInput.files.item(0));
+        const path = `${data.user.id}/${Date.now()}.jpg`;
+        const { error: upErr } = await sb.storage.from('perfis').upload(path, blob, { contentType: 'image/jpeg' });
+        if (!upErr) fotoUrl = sb.storage.from('perfis').getPublicUrl(path).data.publicUrl;
+      }
+
+      const { error: perfErr } = await sb.from('perfis').insert({
+        id: data.user.id,
+        nome: nome,
+        data_nascimento: nasc,
+        genero: document.getElementById('regGenero').value,
+        interesse_em: document.getElementById('regInteresse').value,
+        provincia: document.getElementById('regProvincia').value,
+        bairro: document.getElementById('regBairro').value,
+        foto_url: fotoUrl
+      });
+
+      if (perfErr) return alert('Erro ao criar perfil: ' + perfErr.message);
+      alert('Conta criada com sucesso! Bem-vindo ao Maré.');
+      iniciarSessao(data.user);
+    } else {
+      const { data, error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) return alert('Erro ao entrar: ' + error.message);
+      iniciarSessao(data.user);
+    }
+  }
+  async function iniciarSessao(user) {
+    usuarioAtual = user;
+    const { data } = await sb.from('perfis').select('*').eq('id', user.id).single();
+    if (!data || data.bloqueado) {
+      alert('Conta bloqueada ou incompleta.');
+      return sb.auth.signOut();
+    }
+    perfilAtual = data;
+
+    document.getElementById('screenAuth').classList.remove('active');
+    document.getElementById('navTabs').style.display = 'flex';
+    if (perfilAtual.is_admin) {
+      document.getElementById('tabAdminBtn').style.display = 'block';
+    }
+
+    document.getElementById('filtroProvincia').value = perfilAtual.provincia;
+    aoMudarProvinciaFiltro();
+    atualizarStatusPasse();
+    mudarTela('screenJogo', document.querySelector('.tabs button'));
+  }
+
+  function temPasseAtivo() {
+    return perfilAtual && perfilAtual.acesso_expira_em && new Date(perfilAtual.acesso_expira_em) > new Date();
+  }
+
+  function atualizarStatusPasse() {
+    const badge = document.getElementById('statusPasse');
+    if (temPasseAtivo()) {
+      const exp = new Date(perfilAtual.acesso_expira_em);
+      badge.innerText = `Passe até ${exp.getHours()}:${String(exp.getMinutes()).padStart(2, '0')}`;
+      badge.style.color = '#10b981';
+    } else {
+      badge.innerText = 'Passe Expirado (10 MT)';
+      badge.style.color = '#f43f5e';
+    }
+    document.getElementById('meuResumo').innerText = `${perfilAtual.nome} • ${perfilAtual.bairro}, ${perfilAtual.provincia}`;
+  }
+
+  async function carregarPessoas() {
+    const prov = document.getElementById('filtroProvincia').value;
+    const bairro = document.getElementById('filtroBairro').value;
+
+    let query = sb.from('perfis').select('*').neq('id', usuarioAtual.id).eq('bloqueado', false);
+    if (prov !== 'Todo o País') {
+      query = query.eq('provincia', prov);
+      if (bairro !== 'Todos os Bairros') query = query.eq('bairro', bairro);
+    }
+    if (perfilAtual.interesse_em !== 'Todos') {
+      query = query.eq('genero', perfilAtual.interesse_em);
+    }
+
+    const { data } = await query.limit(30);
+    const area = document.getElementById('areaPessoa');
+    const cont = document.getElementById('contadorArea');
+
+    if (!data || data.length === 0) {
+      cont.innerText = '0 pessoas encontradas nesta área';
+      area.innerHTML = `<p style="color:var(--muted);">Ninguém aqui ainda. Muda o filtro acima para "Todos os Bairros" ou "Todo o País"!</p>`;
+      document.getElementById('areaQuiz').style.display = 'none';
+      return;
+    }
+
+    cont.innerText = `${data.length} pessoa(s) disponível(is) nesta área`;
+    const indiceAleatorio = Math.floor(Math.random() * data.length);
+    pessoaAlvo = data.at(indiceAleatorio);
+    const imgTag = pessoaAlvo.foto_url ? `<img src="${pessoaAlvo.foto_url}" alt="Foto" />` : '';
+    area.innerHTML = `
+      ${imgTag}
+      <h3>${pessoaAlvo.nome}</h3>
+      <p style="color:var(--primary); font-size:0.85rem; margin:4px 0;">📍 ${pessoaAlvo.bairro}, ${pessoaAlvo.provincia}</p>
+      <div style="display:flex; gap:8px; margin-top:14px;">
+        <button class="btn-outline" onclick="carregarPessoas()">Próxima Pessoa</button>
+        <button class="btn-accent" onclick="abrirQuiz()">🎲 Jogar & Conversar</button>
+      </div>
+    `;
+  }
+
+  function abrirQuiz() {
+    const box = document.getElementById('quizPerguntas');
+    box.innerHTML = PERGUNTAS_JOGO.map(item => {
+      const opts = item.opcoes.map(op => `<button type="button" class="quiz-option" onclick="selecionarOpcao(this)">${op}</button>`).join('');
+      return `<div style="margin-top:10px;"><strong style="font-size:0.86rem;">${item.q}</strong>${opts}</div>`;
+    }).join('');
+    document.getElementById('areaQuiz').style.display = 'block';
+  }
+
+  function selecionarOpcao(btn) {
+    btn.parentElement.querySelectorAll('.quiz-option').forEach(b => b.classList.remove('selected'));
+    btn.classList.add('selected');
+  }
+
+  async function enviarRespostasJogo() {
+    const { data: existente } = await sb.from('partidas').select('*')
+      .or(`and(jogador1_id.eq.${usuarioAtual.id},jogador2_id.eq.${pessoaAlvo.id}),and(jogador1_id.eq.${pessoaAlvo.id},jogador2_id.eq.${usuarioAtual.id})`)
+      .maybeSingle();
+
+    let partida = existente;
+    if (!partida) {
+      const { data: nova } = await sb.from('partidas').insert({
+        jogador1_id: usuarioAtual.id,
+        jogador2_id: pessoaAlvo.id,
+        deu_match: true
+      }).select().single();
+      partida = nova;
+    }
+    document.getElementById('areaQuiz').style.display = 'none';
+    const abas = document.querySelectorAll('.tabs button');
+    mudarTela('screenChat', abas.item(1));
+    abrirSalaChat(partida.id, pessoaAlvo.nome);
+  }
+  async function carregarListaMatches() {
+    const { data } = await sb.from('partidas')
+      .select('*, j1:jogador1_id(id,nome,foto_url,bairro,provincia), j2:jogador2_id(id,nome,foto_url,bairro,provincia)')
+      .or(`jogador1_id.eq.${usuarioAtual.id},jogador2_id.eq.${usuarioAtual.id}`);
+
+    const lista = document.getElementById('listaMatches');
+    lista.innerHTML = '<h3 style="margin-bottom:10px;">As Tuas Conexões</h3>';
+    if (!data || data.length === 0) {
+      lista.innerHTML += '<p style="color:var(--muted); font-size:0.85rem;">Ainda não jogaste com ninguém. Vai à aba Jogar!</p>';
+      return;
+    }
+    data.forEach(p => {
+      const outro = p.j1.id === usuarioAtual.id ? p.j2 : p.j1;
+      const foto = outro.foto_url || '';
+      lista.innerHTML += `
+        <div class="card" style="display:flex; align-items:center; gap:12px; margin-bottom:10px; cursor:pointer;" onclick="abrirSalaChat('${p.id}', '${outro.nome}')">
+          <img src="${foto}" style="width:48px; height:48px; border-radius:50%; object-fit:cover; background:#1e293b;" />
+          <div><strong>${outro.nome}</strong><div style="font-size:0.78rem; color:var(--muted);">📍 ${outro.bairro}, ${outro.provincia}</div></div>
+        </div>`;
+    });
+  }
+
+  async function abrirSalaChat(partidaId, nomeParceiro) {
+    partidaAtualId = partidaId;
+    document.getElementById('listaMatches').style.display = 'none';
+    document.getElementById('salaChat').style.display = 'flex';
+    document.getElementById('chatNomeParceiro').innerText = nomeParceiro;
+    document.getElementById('avisoPaywall').style.display = temPasseAtivo() ? 'none' : 'block';
+
+    const { data } = await sb.from('mensagens').select('*').eq('partida_id', partidaId).order('criado_em', { ascending: true });
+    const box = document.getElementById('chatMensagens');
+    box.innerHTML = '';
+    if (data) data.forEach(renderMensagem);
+
+    if (canalChat) sb.removeChannel(canalChat);
+    canalChat = sb.channel(`chat-${partidaId}`)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'mensagens', filter: `partida_id=eq.${partidaId}` }, p => renderMensagem(p.new))
+      .subscribe();
+  }
+
+  function renderMensagem(m) {
+    const box = document.getElementById('chatMensagens');
+    const souEu = m.remetente_id === usuarioAtual.id;
+    const conteudo = m.tipo === 'imagem' ? `<img src="${m.imagem_url}" />` : m.texto;
+    box.innerHTML += `<div class="msg ${souEu ? 'me' : 'them'}">${conteudo}</div>`;
+    box.scrollTop = box.scrollHeight;
+  }
+
+  async function enviarMensagem() {
+    const abas = document.querySelectorAll('.tabs button');
+    if (!temPasseAtivo()) return mudarTela('screenPasse', abas.item(2));
+    const input = document.getElementById('chatTexto');
+    const texto = input.value.trim();
+    if (!texto) return;
+    input.value = '';
+    await sb.from('mensagens').insert({ partida_id: partidaAtualId, remetente_id: usuarioAtual.id, texto: texto, tipo: 'texto' });
+  }
+
+  async function enviarFotoChat() {
+    const abas = document.querySelectorAll('.tabs button');
+    if (!temPasseAtivo()) return mudarTela('screenPasse', abas.item(2));
+    const file = document.getElementById('chatFotoInput').files.item(0);
+    if (!file) return;
+    const blob = await comprimirImagem(file);
+    const path = `${partidaAtualId}/${Date.now()}.jpg`;
+    const { error } = await sb.storage.from('chat-fotos').upload(path, blob, { contentType: 'image/jpeg' });
+    if (error) return alert('Erro ao enviar foto.');
+    const url = sb.storage.from('chat-fotos').getPublicUrl(path).data.publicUrl;
+    await sb.from('mensagens').insert({ partida_id: partidaAtualId, remetente_id: usuarioAtual.id, imagem_url: url, tipo: 'imagem' });
+  }
+
+  function voltarMatches() {
+    document.getElementById('salaChat').style.display = 'none';
+    document.getElementById('listaMatches').style.display = 'block';
+    carregarListaMatches();
+  }
+
+  async function bloquearParceiro() {
+    if (!confirm('Bloquear e apagar esta conversa?')) return;
+    await sb.from('partidas').delete().eq('id', partidaAtualId);
+    voltarMatches();
+  }
+
+  async function iniciarPagamento() {
+    const metodo = document.getElementById('payMetodo').value;
+    const telefone = document.getElementById('payTelefone').value.trim();
+    if (telefone.length < 9) return alert('Digita um número válido com 9 dígitos.');
+
+    const btn = document.getElementById('btnPagar');
+    const msg = document.getElementById('payStatusMsg');
+    btn.disabled = true;
+    msg.innerText = 'A enviar pedido de 10 MT para o teu telemóvel...';
+
+    const { data, error } = await sb.functions.invoke('criar-pagamento', {
+      body: { user_id: usuarioAtual.id, metodo: metodo, telefone: telefone }
+    });
+
+    btn.disabled = false;
+    if (error || !data || !data.ok) {
+      msg.innerText = 'Erro ao iniciar pagamento. Verifica a PaySuite.';
+      return;
+    }
+
+    msg.innerText = '📲 Digita o PIN no teu telemóvel! A aguardar confirmação...';
+    const check = setInterval(async () => {
+      const { data: pAtual } = await sb.from('perfis').select('*').eq('id', usuarioAtual.id).single();
+      if (pAtual && new Date(pAtual.acesso_expira_em) > new Date()) {
+        clearInterval(check);
+        perfilAtual = pAtual;
+        atualizarStatusPasse();
+        msg.innerText = '✅ Passe de 24 horas ativado com sucesso!';
+      }
+    }, 4000);
+  }
+
+  async function carregarAdmin() {
+    const { data: perfis } = await sb.from('perfis').select('*').order('criado_em', { ascending: false });
+    adminPerfisCache = perfis || new Array();
+    const agora = new Date();
+    document.getElementById('admUsers').innerText = adminPerfisCache.length;
+    document.getElementById('admAtivos').innerText = adminPerfisCache.filter(p => p.acesso_expira_em && new Date(p.acesso_expira_em) > agora && !p.bloqueado).length;
+
+    const { data: pags } = await sb.from('pagamentos').select('*').eq('status', 'pago');
+    const listaP = pags || new Array();
+    document.getElementById('admTotalMT').innerText = `${listaP.reduce((a, b) => a + Number(b.valor || 10), 0).toFixed(2)} MT`;
+    const hoje = agora.toISOString().slice(0, 10);
+    document.getElementById('admHojeMT').innerText = `${listaP.filter(i => i.criado_em && i.criado_em.startsWith(hoje)).reduce((a, b) => a + Number(b.valor || 10), 0).toFixed(2)} MT`;
+    renderAdminUsers(adminPerfisCache);
+  }
+
+  function renderAdminUsers(lista) {
+    document.getElementById('admListaUsers').innerHTML = lista.map(u => `
+      <div class="admin-user">
+        <div><strong>${u.nome} ${u.bloqueado ? '🚫' : ''}</strong><div style="color:var(--muted); font-size:0.74rem;">${u.bairro}, ${u.provincia}</div></div>
+        <div style="display:flex; gap:4px;">
+          <button class="btn-success btn-sm" onclick="admDar24h('${u.id}')">+24h</button>
+          <button class="btn-danger btn-sm" onclick="admBanir('${u.id}', ${u.bloqueado})">${u.bloqueado ? 'Desbanir' : 'Banir'}</button>
+        </div>
+      </div>`).join('');
+  }
+
+  function filtrarAdmin() {
+    const t = document.getElementById('admBusca').value.toLowerCase();
+    renderAdminUsers(adminPerfisCache.filter(u => u.nome.toLowerCase().includes(t) || u.bairro.toLowerCase().includes(t)));
+  }
+
+  async function admDar24h(id) {
+    await sb.from('perfis').update({ acesso_expira_em: new Date(Date.now() + 86400000).toISOString() }).eq('id', id);
+    carregarAdmin();
+  }
+
+  async function admBanir(id, atual) {
+    await sb.from('perfis').update({ bloqueado: !atual }).eq('id', id);
+    carregarAdmin();
+  }
+
+  function mudarTela(id, btn) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    if (btn) {
+      document.querySelectorAll('.tabs button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+    if (id === 'screenJogo') carregarPessoas();
+    if (id === 'screenChat') voltarMatches();
+    if (id === 'screenAdmin') carregarAdmin();
+  }
+
+  async function sairConta() {
+    await sb.auth.signOut();
+    location.reload();
+  }
+
+  carregarBibliotecaSupabase();
+</script>
+</body>
+</html>
